@@ -1,0 +1,359 @@
+---
+title: "Assessing the Predictive Factors of Host Review Scores in Amsterdam's Airbnb Market: A Linear Regression Approach"
+author: "Yue Yin"
+date: "December 13th, 2023"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = F, warning = F, message= F)
+
+library(tidyverse)
+library(kableExtra)
+library(knitr)
+library(MASS)
+library(car)
+```
+
+\newpage
+# Introduction
+
+## Research Question
+
+This study aims to explore the extent to which various factors predict the total review scores of Airbnb hosts in selected neighborhoods of Amsterdam. Utilizing a linear regression model, we examine the influence of property attributes and host-related metrics on host review scores. This investigation provides insights into the determinants of host reputation in the short-term rental market.
+
+The burgeoning market of short-term rentals, epitomized by platforms like Airbnb, presents a novel context for understanding the dynamics of guest-host interactions and their impact on host reputations. Our research focuses on one-bedroom apartments in the Centrum-West, Centrum-Oost, and De Baarsjes-Oud-West neighborhoods of Amsterdam. The central research question is: "To what extent do various property and host-related factors predict the total review scores for Airbnb hosts in these neighborhoods?"
+
+To address this question, we construct a linear regression model where the dependent variable (DV) is the 'Total Review Scores for the Host.' The independent variables (IVs)/predictors include:
+
+1. 'Years of Hosting' (continuous)
+2. 'Neighborhood' (categorical: Centrum-West, Centrum-Oost, De Baarsjes-Oud-West)
+3. 'Price per Night' (continuous)
+4. 'Minimum Nights Stay' (continuous)
+5. 'Host Response Frequency' (continuous)
+6-11. Individual Review Score for 'Accuracy', 'Cleanliness', 'Check-in', 'Communication', 'Location', and 'Value' (all continuous).
+
+Each of these predictors is selected based on their potential influence on the DV, as indicated by previous literature and market analysis.
+
+We employ a multiple linear regression analysis to quantify the relationship between the host's total review scores and the selected predictors. The coefficients of the regression model will illuminate the extent of influence each predictor has on the DV. This approach allows us to statistically ascertain the predictors' significance and their relative contribution to the variation in the total review scores.
+
+We anticipate that our analysis will reveal a multifaceted understanding of what influences a host's reputation in the Airbnb market. This understanding is crucial for both hosts seeking to improve their service and for platforms aiming to enhance customer experience. The study's findings are expected to offer valuable insights into the key factors contributing to a host's success in the competitive environment of short-term rentals, thereby contributing to the broader understanding of the sharing economy.
+
+## Literature and Context
+
+This study has been informed by a thorough review of existing literature, focusing on the determinants of rental prices and host ratings in various contexts. Three peer-reviewed articles were critically evaluated for their relevance to our research question: "To what extent do various factors predict the total review scores for Airbnb hosts in selected Amsterdam neighborhoods?"
+
+The first article presents a novel spatial model for explaining local variations in apartment rents across eight different markets [1]. Although it introduces an innovative approach to data presentation and model creation, its direct applicability to our study is limited. Our research diverges in its focus on Airbnb-specific factors and employs different predictive models. Nevertheless, the methodological insights from this study can provide guidance in our data analysis process.
+
+The second article investigates residential apartment rentals in Pune, India, using regression models to identify factors influencing rental values [2]. While the research methodology aligns closely with ours, the lack of explicit numerical results in their findings limits its utility for our analysis. However, the study underscores the importance of certain variables which could be relevant in the Airbnb context as well, providing a partial framework for our investigation.
+
+The third article is highly relevant and useful for our research. It examines Airbnb pricing factors in Metro Nashville, employing a geographically weighted regression analysis [3]. The study demonstrates the significance of location in affecting Airbnb listing prices, providing detailed numerical results for both GLM and GWR models. These insights are directly applicable to our research, offering a valuable perspective on how location and other variables might influence host ratings in Amsterdam.
+
+The articles were located using Google Scholar, a comprehensive and reliable database for academic research. The search terms used were:
+
+- "Apartment rent prediction" (56,200 results)
+- "Factors affecting Airbnb rent" (17,900 results)
+- "Factors affecting apartment rent" (111,000 results)
+
+These terms were chosen to encompass a broad range of studies related to rental pricing and factors influencing it, ensuring a comprehensive literature review. The number of results indicates a significant body of research in these areas, highlighting the relevance and importance of our study in contributing to this field.
+
+\newpage
+
+# Methods
+
+## Assessing Model Assumptions 
+
+Upon completion of the Exploratory Data Analysis (EDA) and the division of the dataset into training and test sets, a linear regression model is constructed, and the associated coefficients are estimated. We undertake a systematic evaluation of the model's assumptions with particular emphasis on the following:
+
+1. Linearity:
+
+Our initial foray into the assumptions underpinning the linear regression model begins with an in-depth examination of linearity. This investigation is crucial because the fundamental premise of linear regression hinges on the linear association between the independent variables (predictors) and the dependent variable (response). We scrutinize this assumption by plotting the residuals — the differences between observed and predicted values — against the fitted values, which represent the predicted values of the response/dependent variable. A patternless spread of points in this plot would typically confirm our linearity assumption. However, should we encounter systematic patterns, such as discernible curves or clusters, it would suggest that the relationship is not purely linear. Such findings compel us to explore more sophisticated modeling techniques, including the integration of polynomial terms, which capture curvature, or the inclusion of interaction effects, where the influence of one predictor on the response is modified by the level of another predictor. Another strategy to rectify non-linearity is the application of mathematical transformations to the dependent variable or the predictors, such as logarithmic or square root transformations, to linearize the relationships.
+
+2. Independence:
+
+For the linear model to provide unbiased and accurate estimates, the observations must be independent of one another. The potential breach of this assumption could lead to misleading inferences. We employ a meticulous analysis of the data collection process to ensure that no underlying design or sampling errors have introduced dependence. Additionally, we inspect a plot of residuals against the order of data collection to seek out any patterns that might indicate a sequence effect. If such patterns are identified, indicating a possible violation of independence, we may need to revisit the data collection methodology or adjust our model to account for this dependency.
+
+3. Homoscedasticity:
+
+Homoscedasticity, or equal variance of errors across all levels of the independent variables, is another cornerstone assumption of linear regression that we methodically examine. To this end, we utilize a residual plot of fitted values against residuals. The expectation here is to see a random scatter of points, with no apparent shape or trend. However, the emergence of patterns, particularly funnel-shaped distributions, would raise concerns about heteroscedasticity. This condition, where the error variance changes across levels of the independent variables, can lead to inefficient estimates and invalid significance tests. To counteract heteroscedasticity, we may explore a range of corrective actions, including transformation of the response variable to stabilize the variance across the range of predictors and or other variable transformations.
+
+4. Normality:
+
+We also subject the normality of the model's residuals to a rigorous scrutiny, as many inferential statistics associated with linear regression are predicated on the assumption that these residuals are normally distributed. A normal Q-Q plot provides a visual mechanism for this investigation. In an ideal scenario, the points on this plot will fall approximately along a straight line. Any systematic deviations from this line could indicate violations of normality, prompting us to consider data transformations, such as the Box-Cox transformation. The Box-Cox transformation is a method to transform non-normal data into a normal shape. It's often used in regression to help meet the assumption of normality and is flexible, adjusting the data through a calculated parameter to best achieve normality.
+
+## Diagnostics
+
+Outliers can exert a disproportionately large influence on the estimation of regression coefficients, leading to biased or misleading results. The identification and subsequent management of these outliers is, therefore, an integral part of our model diagnostics process. By examining standardized residuals, we are able to flag data points that deviate significantly from the rest. Residuals with absolute values greater than 2 can be indicative of potential outliers, while those surpassing 4 are treated as extreme values. The investigative approach to outliers is twofold: we first seek to understand whether such values arise from data recording errors or if they represent true variations within the dataset. Depending on this evaluation, outliers may be removed or retained with due consideration and explicitly mentioned as limitations within our analysis.
+
+Finally, our vigilance extends to the detection of multicollinearity through the computation of the Variance Inflation Factor (VIF) for each predictor. The Variance Inflation Factor (VIF) assesses the degree of multicollinearity in regression analysis by measuring how much the variance of an estimated regression coefficient is increased due to collinearity. A large VIF value typically indicates significant multicollinearity, suggesting that the model may benefit from the removal or combination of predictors to improve coefficient estimates and overall model validity. Multicollinearity undermines the statistical significance of an individual predictor by inflating its variance and, by extension, the standard error. A VIF value exceeding 5 is generally regarded as indicative of multicollinearity that could be problematic, necessitating remedial actions. Such actions might include the removal of redundant predictors and the combination of correlated variables into a single predictor.
+
+In sum, our modeling approach is underpinned by a rigorous and thorough evaluation of the fundamental assumptions of linear regression. This meticulous process ensures that the models we construct are robust, the inferences we draw are sound, and the conclusions we reach are well-founded. Through this conscientious approach, we endeavor to create a model that not only fits our data well but also contributes meaningfully to the existing body of knowledge.
+
+## Model Selection
+
+The selection of the optimal model begins with a stepwise regression procedure, informed by the Akaike Information Criterion (AIC). The Akaike Information Criterion (AIC) is a tool for model selection, balancing model fit and complexity. It rewards goodness of fit but penalizes the number of estimated parameters, preferring models with lower AIC values for their parsimony and explanatory power. This criterion aids in identifying a model that is parsimonious yet retains explanatory power. The stepwise method iteratively adds or removes predictors based on their statistical significance and contribution to the model, as measured by the AIC. If the stepwise regression process results in all predictors being retained, we consider our model to be comprehensive, and it is thus deemed the final model. However, if the stepwise procedure suggests a reduced model, indicating that only a subset of the original predictors significantly contribute to the model, a partial F-test is conducted. This test compares the reduced model to the full model to determine if the predictors that were excluded significantly degrade the model's performance.
+
+The decision between the full and the reduced model is contingent upon the results of the partial F-test. If the test indicates that the full model significantly outperforms the reduced one, the full model is selected. Conversely, if there is no significant loss of explanatory power in the reduced model, it is chosen for its simplicity and efficiency. Upon selecting the final model, a rigorous diagnostic evaluation is performed. This includes revisiting the residuals versus fitted values plot to confirm homoscedasticity and linearity, assessing the normal Q-Q plot for the normality of residuals, and evaluating standardized residuals identify outliers. Should the final model fail to satisfy the basic assumptions of linear regression, these limitations will be acknowledged in our reporting. We will discuss the potential impact of these limitations on our findings and suggest alternative modeling strategies for future research that could overcome these issues.
+
+The final step involves a detailed interpretation of the chosen model's coefficients through individual t-tests to ascertain their statistical significance. Coefficients that are not significantly different from zero suggest that the associated predictors may not have a meaningful impact on the response variable, and we may consider simplifying the model further by their removal. Ultimately, the results from our final model—including statistical inferences and predictive accuracy—are utilized to address the research question directly. This approach ensures that our conclusions are well-supported by the data and that our contribution to the body of knowledge is both substantive and robust. Our study's findings, grounded in rigorous statistical analysis, offer valuable insights and a solid foundation for further inquiry into the subject matter.
+
+\newpage
+
+# Results
+
+## Data Summary and Description
+
+The analysis dataset was obtained from https://data.world/cannata/gaairbnb. The dataset has 1129 columns and 13 variables upon data processing. Table 1 describes variables used in the analysis in detail. 
+
+```{r}
+var_list <- data.frame(
+  `Variable Name` = c("Years", "Neighbourhood", "Price", "Number of minimum nights", "Host response frequency", "Review score about accuracy", "Review score about cleanliness", "Review score about check in", "Review score about communication", "Review score about location", "Review score about value", "Total review score"),
+  `Justification for Use` = c("Since we need to predict the total review score for the host, the year of the airbnb plays a vital role for our research. It's possible that those with fewer years will get a higher score/rating.", "Various neighbourhoods will be affected by their surroundings, including the scenery and convenience of traffic. Therefore, the selection of a neighborhood will have an influence on the total review score.", "It determines affordability for tenants, aids in market comparisons, and influences budget planning. For example, If the rental price of an old unit is overly expensive, people are more likely to give a lower review score.", "The minimum night requirement is a significant factor because it directly impacts the price, influences customer decision-making, and aligns with various scheduling needs. It may also influence the total review score.", "The host's response rate is an important factor for Airbnb, as a prompt reply creates a positive impression on guests. So, this makes it easier to increase the total review score.", "Customer-provided accuracy scores are crucial evaluation metrics. They signify the alignment of pricing with customer expectations. This alignment directly impacts the accuracy rating, representing how well pricing mirrors the true value of the product or service.", "This score directly reflects the cleanliness and hygiene standards of a property. Guests prioritize cleanliness for comfort and safety, impacting their satisfaction.", "This score reflects the ease and convenience of the check-in process for guests. A seamless check-in experience in Airbnb renting involves hassle-free access to the property.", "Efficient communication between the host and guest not only elevates the user experience but also boosts booking frequency, minimizes the risk of misunderstandings, and leads to swifter problem resolution.", "The location score is a reflection of Airbnb's convenience, safety, and accessibility in terms of transportation. This rating can significantly impact the overall experience for future customers, potentially enhancing their efficiency and satisfaction during their stay.", "The value score evaluates whether the property provides value commensurate with its price. Guests prioritize affordability and quality. A high score about value indicates that guests perceive the property as a worthwhile investment.", "This is the main outcome of interest."),
+  `Role in Model` = c(rep("Predictor variable", 11), "Dependent variable")
+)
+var_list %>%
+  kbl(caption = "Description of variables used in the analysis.", 
+      col.names = c("Variable Name", "Justification for Use", "Role in Model"), booktabs = T) %>%
+  kableExtra::kable_styling(latex_options = c("hold_position", "scale_down"))
+```
+
+Numerical summaries of continuous predictors used in the analysis are presented in Table 2. The only categorical variable used as a predictor in the analysis is neighbourhood, and its distribution is shown in Figure 1a in the Appendix. 
+
+```{r}
+data <-read.csv("AirBnB.csv",header=TRUE, stringsAsFactors=FALSE)
+#To select useful columns and filter with the setting of the entire apartment rental with 1 bedroom in Amsterdam North Holland, and remove all the NA value
+data_cleaned <- data %>% filter(city_translated == "Amsterdam", property_type == "Apartment", room_type == "Entire home/apt", bedrooms == 1, neighbourhood_cleansed == "Centrum-West" | neighbourhood_cleansed == "De Baarsjes - Oud-West"| neighbourhood_cleansed == "Centrum-Oost") %>% dplyr::select(host_id, Age.in.years, neighbourhood_cleansed, price, minimum_nights, host_response_rate, review_scores_accuracy, review_scores_cleanliness, review_scores_checkin, review_scores_communication, review_scores_location, review_scores_value, review_scores_rating)%>% filter(!is.na(review_scores_accuracy)) %>% filter(!is.na(review_scores_cleanliness)) %>% filter(!is.na(review_scores_checkin))%>% filter(!is.na(review_scores_communication))%>% filter(!is.na(review_scores_location))%>% filter(!is.na(review_scores_value))%>% filter(!is.na(review_scores_rating))%>% filter(!host_response_rate == "N/A")
+#To convert the data from character to double
+data_cleaned$price = gsub("\\$", "", data_cleaned$price) %>% as.numeric(unlist(data_cleaned$price)) 
+data_cleaned$host_response_rate = as.numeric(unlist(data_cleaned$host_response_rate))
+#Save the new csv file after cleansing
+df <- data.frame(data_cleaned)
+write.csv(df, "Airbnb_clean.csv", row.names=FALSE)
+airbnb <- read.csv("Airbnb_clean.csv", header=T)
+# Convert the variable to a factor
+airbnb$neighbourhood_cleansed <- factor(airbnb$neighbourhood_cleansed, levels = c("De Baarsjes - Oud-West", "Centrum-Oost", "Centrum-West"))
+# Set "De Baarsjes - Oud-West" as the reference category
+airbnb$neighbourhood_cleansed <- relevel(airbnb$neighbourhood_cleansed, ref = "De Baarsjes - Oud-West")
+# Rename columns for readability
+colnames(airbnb) <- c("host_id", "Years", "Neighbourhood", "Price", "MinimumNights", "HostResponseRate",
+                  "ReviewScoresAccuracy", "ReviewScoresCleanliness", "ReviewScoresCheckin", "ReviewScoresCommunication",
+                  "ReviewScoresLocation", "ReviewScoresValue", "TotalReviewScores")
+```
+
+```{r}
+# Create a data frame to hold statistics
+# Replace 'airbnb$Years' with the actual column names from your data frame
+stats_df <- data.frame(
+  Variable = c("Years", "Price", "Number of Minimum Nights", "Host Response Frequency", 
+               "Review Scores about Accuracy", "Review Scores about Cleanliness", 
+               "Review Scores about Check-in", "Review Scores about Communication", 
+               "Review Scores about Location", "Review Scores about Value"),
+  `Variable Type` = c("Continuous numerical", "Continuous numerical", "Discrete numerical", 
+                      "Continuous numerical", "Discrete numerical", "Discrete numerical", 
+                      "Discrete numerical", "Discrete numerical", "Discrete numerical", 
+                      "Discrete numerical"),
+  Min = c(min(airbnb$Years), min(airbnb$Price), min(airbnb$MinimumNights),
+          min(airbnb$HostResponseRate), min(airbnb$ReviewScoresAccuracy), 
+          min(airbnb$ReviewScoresCleanliness), min(airbnb$ReviewScoresCheckin),
+          min(airbnb$ReviewScoresCommunication), min(airbnb$ReviewScoresLocation),
+          min(airbnb$ReviewScoresValue)),
+  `1st Quad` = c(quantile(airbnb$Years, 0.25), quantile(airbnb$Price, 0.25), 
+                 quantile(airbnb$MinimumNights, 0.25), quantile(airbnb$HostResponseRate, 0.25), 
+                 quantile(airbnb$ReviewScoresAccuracy, 0.25), quantile(airbnb$ReviewScoresCleanliness, 0.25), 
+                 quantile(airbnb$ReviewScoresCheckin, 0.25), quantile(airbnb$ReviewScoresCommunication, 0.25), 
+                 quantile(airbnb$ReviewScoresLocation, 0.25), quantile(airbnb$ReviewScoresValue, 0.25)),
+  Median = c(median(airbnb$Years), median(airbnb$Price), median(airbnb$MinimumNights),
+             median(airbnb$HostResponseRate), median(airbnb$ReviewScoresAccuracy), 
+             median(airbnb$ReviewScoresCleanliness), median(airbnb$ReviewScoresCheckin),
+             median(airbnb$ReviewScoresCommunication), median(airbnb$ReviewScoresLocation),
+             median(airbnb$ReviewScoresValue)),
+  Mean = c(mean(airbnb$Years), mean(airbnb$Price), mean(airbnb$MinimumNights),
+           mean(airbnb$HostResponseRate), mean(airbnb$ReviewScoresAccuracy), 
+           mean(airbnb$ReviewScoresCleanliness), mean(airbnb$ReviewScoresCheckin),
+           mean(airbnb$ReviewScoresCommunication), mean(airbnb$ReviewScoresLocation),
+           mean(airbnb$ReviewScoresValue)),
+  `3rd Quad` = c(quantile(airbnb$Years, 0.75), quantile(airbnb$Price, 0.75), 
+                 quantile(airbnb$MinimumNights, 0.75), quantile(airbnb$HostResponseRate, 0.75), 
+                 quantile(airbnb$ReviewScoresAccuracy, 0.75), quantile(airbnb$ReviewScoresCleanliness, 0.75), 
+                 quantile(airbnb$ReviewScoresCheckin, 0.75), quantile(airbnb$ReviewScoresCommunication, 0.75), 
+                 quantile(airbnb$ReviewScoresLocation, 0.75), quantile(airbnb$ReviewScoresValue, 0.75)),
+  Max = c(max(airbnb$Years), max(airbnb$Price), max(airbnb$MinimumNights),
+          max(airbnb$HostResponseRate), max(airbnb$ReviewScoresAccuracy), 
+          max(airbnb$ReviewScoresCleanliness), max(airbnb$ReviewScoresCheckin),
+          max(airbnb$ReviewScoresCommunication), max(airbnb$ReviewScoresLocation),
+          max(airbnb$ReviewScoresValue))
+)
+
+# Print the table with kable
+stats_df %>%
+  kbl(caption = "Numerical summaries of continuous variables used in the analysis", 
+      booktabs = T ,digits=3) %>%
+  kableExtra::kable_styling(latex_options = c("hold_position", "scale_down"))
+```
+
+## Process to Select Final Model
+
+The "initial full model" is fitted by regression the 11 predictors described above on total review score. The residuals versus fitted values plot showed a decreasing variability, which indicates the homoskedasticity assumption is violated. The Normal Q-Q plot of residuals also showed apparent deviations from the 45-degree line at the two tails, indicating the normality of errors assumption is violated. Both plots are shown in Figure 1.
+
+```{r}
+# Fit initial full model
+model1 <- lm(TotalReviewScores ~.-host_id, data = airbnb)
+```
+
+Figure 1. Residuals versus fitted values plot and Normal Q-Q plot of residuals of the initial full model. 
+
+```{r}
+# Residuals vs. fitted values plot and Normal Q-Q plot of residuals
+par(mfrow=c(1,2))
+plot(model1, c(1,2))
+```
+
+To address the violations of the homoskedasticity and normality assumptions, we carefully examined the aforementioned plots and deemed the violations resulted from presence of outliers. In the residuals versus fitted values plot, a handful of points in the left side and bottom are far from the rest and induced the observed decreasig variability that violates the homoskedasticity assumption. In the Normal Q-Q plot of residuals, again we observe a handful of points that are far from the rest that cause deviation from the 45-degree line at both tails. These points are likely to be outliers. As such, we use standardized residuals to identify and address outliers. We identified 9 observations as outliers, since it is only a very small fraction of total sample size, we remove them from the analysis dataset and refitted the model and rechecked residuals versus fitted values plot and normal Q-Q plot. Both plots are shown in Figure 2a in the Appendix. Pattern of decreasing variability and deviation from normality were improved after removal of these outliers. However, these assumptions are still not satisfied. 
+
+```{r}
+# Calculate standardized residuals
+standardized_resids <- rstandard(model1)
+# Identify outliers with an absolute standardized residual greater than 4
+outliers <- which(abs(standardized_resids) > 4)
+# Remove outliers from the data frame
+df_clean <- airbnb[-outliers, ]
+# Fit a new linear model without the outliers
+model2 <- lm(TotalReviewScores ~ . -host_id, data = df_clean)
+```
+
+We proceeded with examinig the VIFs to detect if multicollinearity is present. The VIFs are in Table 1a of the Appendix. All VIFs are less than 2, indicating lack of multicollinearity among predictors in the model.
+
+Box-Cox transformation is conducted to identify the most appropriate transformation on the response variable to mitigate violations of the homoskedasticity and normality assumptions. The Box-Cox transformation suggests squaring the response variable. We did so accordingly and fitted another model with the newly transformed response variable. The resulting diagnostic plots are presented in Figure 3a in the Appendix. The transformation did not improve model assumptions, hence we will not transform the response variable to avoid making interpretation of the model more complicated; the resulting model is referred to the "full model".
+
+```{r}
+# Apply Box-Cox transformation to find the optimal lambda
+bc <- boxcox(model2, plotit = F)
+# Find the lambda that maximizes the log-likelihood
+lambda_optimal <- bc$x[which.max(bc$y)]
+# Fit a new model with the transformed response variable
+df_clean$TotalReviewScores2 <- df_clean$TotalReviewScores^2
+model3 <- lm(TotalReviewScores2~ .-host_id-TotalReviewScores, data = df_clean)
+```
+
+We proceeded with stepwise variable selection using AIC. The variables selected are neighbourhood, price, host response frequency, and all 6 different review scores and they comprise the "reduced model".
+
+```{r, include=F}
+stepwise_model <- stepAIC(model2, trace = TRUE, direction= "both")
+```
+
+A partial-F test was conducted to test whether there is a difference between the full model and the reduced model. The P-value of the test is 0.5302, greater than the significance level of 0.05. Hence, the final chosen model is the reduced model. 
+
+```{r, include=F}
+anova(stepwise_model, model2)
+```
+
+## Model Assessments/ Diagnostics
+
+We conducted a full model assessment and diagnostics on the final model. Since observations in the analysis dataset came from a random sample from the populatio of interest, which is all Airbnb listings in Amsterdam, the independence assumption is inherently satisfied. Figure 2 shows the residuals versus fitted values plot and the Normal Q-Q plot of residuals for the final model.
+
+Figure 2. Residuals versus fitted values plot and Normal Q-Q plot of residuals of the final model. There is slight hint of decreasing variability and slight deviation from normality. We proceeded with examining the VIFs to detect if multicollinearity is present. The VIFs are in Table 2a of the Appendix. All VIFs are less than 2, indicating lack of multicollinearity among predictors in the model.
+
+```{r}
+# Residuals vs. fitted values plot and Normal Q-Q plot of residuals
+par(mfrow=c(1,2))
+plot(stepwise_model, c(1,2))
+```
+
+\newpage
+
+# Discussion
+
+## Conclusion of Research Question
+
+In this analysis of Airbnb listings in Amsterdam, the study reveals several key factors that significantly influence total review scores. Listings located in the Centrum-Oost and Centrum-West neighborhoods show a tendency towards lower scores compared to a baseline area, though these findings are not conclusively significant. A notable aspect is the price of a listing; a slight increase in price correlates with a marginally higher review score, suggesting that guests may perceive higher-priced listings more favorably. Interestingly, an increased response rate from hosts is associated with slightly lower review scores, although this relationship is not statistically significant. Crucial elements contributing positively and significantly to the total review scores include the accuracy, cleanliness, check-in process, location, and overall value of the listing. Each of these factors, when rated higher by guests, leads to an increase in total review scores, highlighting their importance in guest satisfaction. The model's ability to explain about 70% of the variability in the total review scores underscores the strong influence of these elements. Overall, this analysis underscores that the intrinsic qualities of an Airbnb listing, such as its cleanliness, accuracy in listing details, and value, along with its location and pricing strategy, are pivotal in shaping guest satisfaction and the resulting review scores. 
+
+Specifically, we conduced a linear regression analysis to study the effects of factors on total review scores of Airbnb listings in Amsterdam. We arrived at a final model and its summaries and results are presented in Table 3. Price and review scores about accuracy, cleanliness, check-in, location and value are statistically significant in predicting the total review score. For an one-dollar increase in price, the average total review score increases by 0.006, holding all other variables constant. For an one-unit increase in review score about accuracy, the average total review score increases by 2.296, holding all other variables constant. For an one-unit increase in review score about cleanliness, the average total review score increases by 1.798, holding all other variables constant. For an one-unit increase in review score about check-in, the average total review score increases by 1.337, holding all other variables constant. For an one-unit increase in review score about location, the average total review score increases by 0.714, holding all other variables constant. For an one-unit increase in review score about value, the average total review score increases by 2.510, holding all other variables constant. 
+
+```{r}
+sum <- summary(stepwise_model)$coefficients[,c(1,2,4)]
+colnames(sum) <- c("Estimated Coefficient", "Std. Error of Estimated Coefficient", "P-value")
+sum %>%
+  kbl(caption = "Summaries and results of the final model.", booktabs = T, digits=3) %>%
+  kableExtra::kable_styling(latex_options = c("hold_position"))
+```
+
+This analysis of Airbnb listings in Amsterdam stands out for its comprehensive examination of various factors influencing guest satisfaction, offering valuable insights that are beneficial to both hosts and the wider public. One of the key strengths of this study is its multifaceted approach to understanding guest reviews, incorporating a range of predictors. This holistic view provides a nuanced understanding of what drives guest satisfaction, going beyond surface-level factors to uncover deeper trends and influences in the Airbnb market. The statistical rigor applied in the analysis, especially the use of linear regression and stepwise model selection based on the Akaike Information Criterion (AIC), ensures that the findings are not only reliable but also relevant. The model's ability to explain approximately 70% of the variance in review scores is particularly noteworthy, underscoring its effectiveness in capturing the key factors that influence guest experiences.
+
+For Airbnb hosts, these insights are invaluable for optimizing their listings and services. Understanding the specific factors that positively influence guest reviews can guide hosts in making targeted improvements to enhance guest experiences, ultimately leading to better reviews and potentially higher occupancy rates. For the public and potential Airbnb users, the analysis sheds light on what to expect from various listings, helping them make informed decisions based on factors that previous guests have found significant.
+
+In addressing the initial research question, this study not only identifies the critical determinants of guest satisfaction in Airbnb listings but also quantifies their impact. This provides a clear roadmap for both hosts looking to improve their offerings and guests seeking the best possible Airbnb experience. The findings of this analysis, therefore, serve as a valuable resource in the dynamic and growing domain of shared accommodation services.
+
+## Limitations of Analysis
+
+The analysis of Airbnb listings in Amsterdam, while insightful, presents several limitations that warrant consideration. Firstly, a slight deviation from normality in the residuals was observed, indicating that the assumption of normally distributed errors, a key prerequisite for linear regression, is not fully met. This deviation could potentially affect the reliability of the inference drawn from the model, as linear regression is most effective when residuals are normally distributed. Additionally, the analysis revealed a slight decrease in variance across the range of fitted values, suggesting a breach of the homoscedasticity assumption. This non-constant variance of residuals could lead to inefficient estimates of the regression coefficients and biased standard errors, thereby affecting the precision and accuracy of the model's predictions.
+
+Another point of concern is the model's coefficient of determination ($R^2$), which, while relatively high, suggests that there is still a significant proportion of variance in the total review scores that the model does not explain. An $R^2$ of approximately 70% indicates that, although a substantial portion of the variability in review scores is accounted for by the predictors in the model, about 30% of this variability is attributable to other factors not included in the model. This unexplained variance implies that there might be additional variables or underlying complexities influencing Airbnb guest satisfaction that the current model does not capture.
+
+These limitations—deviation from normality, non-constant variance, and unexplained variability—highlight the need for a cautious interpretation of the results. They suggest that further refinements to the model including increasing sample size and exploration of other modeling techniques, might enhance the model's explanatory power and predictive accuracy. As such, while the analysis provides valuable insights into factors influencing guest satisfaction in Airbnb listings, these limitations should be kept in mind when considering the applicability and scope of the findings.
+
+\newpage
+
+# Ethics
+
+In our analysis, automated selection methods, specifically stepwise regression using AIC, were chosen over manual selection methods. This decision was driven by practical considerations rather than ethical differences between the two approaches. Both automated and manual methods are ethically equivalent in the context of this analysis, as they are tools employed to achieve the same end—identifying significant predictors of guest satisfaction in Airbnb listings.
+
+Automated methods like stepwise regression offer efficiency and objectivity, particularly in handling large datasets with numerous potential predictors. They systematically evaluate the inclusion or exclusion of variables based on statistical criteria (such as AIC), reducing human bias in the selection process. This systematic approach is crucial in ensuring that the model is not just a reflection of the analyst's preconceptions or biases but is driven by the data itself.
+
+On the other hand, manual selection methods rely on the researcher's judgment and domain knowledge, which can be valuable, especially in areas where theoretical frameworks or prior research strongly guide variable selection. However, in this case, the primary goal was to explore a broad range of variables without a predetermined theoretical bias, making automated methods more suitable.
+
+Ethically, both approaches are grounded in the principles of responsible and accurate representation of data. The choice of method did not compromise the integrity of the analysis or misrepresent the data. Automated methods, in this scenario, offered a more efficient and unbiased way to achieve the research objective, aligning with the ethical commitment to rigorous and objective scientific inquiry.
+
+\newpage
+
+# References
+
+1. James, V., Wu, S., Gelfand, A., & Sirmans, C. (2005). Apartment Rent Prediction Using Spatial Modeling. Journal of Real Estate Research, 27(1), 105-136. https://doi.org/10.1080/10835547.2005.12091148
+
+2. Singla, H. K., & Bendigiri, P. (2019). Factors affecting rentals of residential apartments in Pune, India: an empirical investigation. International Journal of Housing Markets and Analysis, 12(6), 1028-1054. https://doi.org/10.1108/ijhma-12-2018-0097
+
+3. Zhang, Z., Chen, R., Han, L., & Yang, L. (2017). Key Factors Affecting the Price of Airbnb Listings: A Geographically Weighted Approach. Sustainability, 9(9), 1635. https://doi.org/10.3390/su9091635
+
+\newpage
+
+# Appendix
+
+Figure 1a. Frequency distribution of number of Airbnb listings by neighbourhood.
+
+```{r}
+# Create a bar plot of neighbourhood
+ggplot(df_clean, aes(x = Neighbourhood)) +
+  geom_bar(fill = "skyblue") +
+  theme_minimal() +
+  labs(title = 'Number of Airbnb Listings by Neighbourhood', x = 'Neighbourhood', y = 'Number of Listings') +
+  theme(axis.text.x = element_text(angle = 0))
+```
+
+Figure 2a. Residuals versus fitted values plot and Normal Q-Q plot of residuals of the initial full model with outliers removed. 
+
+```{r}
+# Residuals vs. fitted values plot and Normal Q-Q plot of residuals
+par(mfrow=c(1,2))
+plot(model2, c(1,2))
+```
+
+Table 1a. Variance Inflation Factors of predictors in the initial full model.
+
+```{r}
+# Calculate and present VIFs
+data.frame(Predictor=rownames(vif(model2)), VIF=vif(model2)[,1])
+```
+
+Figure 3a. Residuals versus fitted values plot and Normal Q-Q plot of residuals of the initial full model with outliers removed and response variable squared. 
+
+```{r}
+# Residuals vs. fitted values plot and Normal Q-Q plot of residuals
+par(mfrow=c(1,2))
+plot(model3, c(1,2))
+```
+
+Table 2a.
+
+```{r}
+# Calculate and present VIFs
+data.frame(Predictor=rownames(vif(stepwise_model)), VIF=vif(stepwise_model)[,1])
+```
